@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>VerciFree Display</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Zero-Lag Pre-Blurred Album-Cover Fluid Mesh Background -->
+  <div class="album-bg" id="albumBg" style="display:none">
+    <canvas id="albumBgCanvas" width="32" height="32"></canvas>
+  </div>
+
+  <!-- Full Screen Edit Mode FX Layers (rays, lens flare, floating dust, beat flash) -->
+  <div class="edit-rays" id="editRays" style="display:none"></div>
+  <div class="edit-flare" id="editFlare" style="display:none"></div>
+  <canvas class="edit-particles" id="editParticles" style="display:none"></canvas>
+  <div class="edit-flash" id="editFlash" style="display:none"></div>
+
+  <!-- Aesthetic Song Title & Artist Anchored Cleanly at the Bottom -->
+  <div class="bg-song-meta" id="bgSongMeta" style="display:none">
+    <div class="bg-song-title" id="bgSongTitle"></div>
+    <div class="bg-song-artist" id="bgSongArtist"></div>
+  </div>
+
+  <div class="lock-clock" id="lockClock" style="display:none">
+    <div class="date" id="clockDate"></div>
+    <div class="time" id="clockTime"></div>
+  </div>
+
+  <div class="lock-top-right" id="lockTopRight" style="display:none">
+    <button class="lock-fx-btn on" id="lockFxBtn" title="Toggle Full Screen Edit FX">✦ Edit FX</button>
+    <button class="lock-close-btn" id="lockCloseBtn" title="Exit Lock Screen (Esc)">✕ Close &nbsp;Esc</button>
+  </div>
+
+  <div class="overlay-controls" id="overlayControls" style="display:none">
+    <button class="ov-btn" id="ovStyleBtn" title="Next lyric style">⇄ Style</button>
+    <button class="ov-btn" id="ovOpenBtn" title="Open VerciFree Studio">⌂ App</button>
+    <button class="ov-btn close" id="ovCloseBtn" title="Close Overlay (Ctrl+Alt+O)">✕ Close</button>
+  </div>
+
+  <!-- 3D Edit Camera Wrapper -->
+  <div class="edit-camera" id="editCamera">
+    <div class="display-stage" id="stage"></div>
+  </div>
+
+  <!-- Small Liquid Glass Now Playing Pill in top-left of Lock Screen -->
+  <div class="lock-now-pill" id="lockNowPill" style="display:none">
+    <img id="lnpArt" style="display:none" alt="" />
+    <div class="lnp-text">
+      <div class="lnp-title" id="lnpTitle"></div>
+      <div class="lnp-artist" id="lnpArtist"></div>
+    </div>
+  </div>
+
+  <div class="lock-hint" id="lockHint" style="display:none">Esc to close · Ctrl+Alt+Q to quit</div>
+
+  <script src="icons.js"></script>
+  <script src="transliterate.js"></script>
+  <script src="styles-renderer.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const mode = params.get('mode') || 'lock'; // 'lock' | 'overlay'
+    const isPrimary = params.get('primary') !== '0';
+
+    document.body.classList.add(mode === 'overlay' ? 'mode-overlay' : 'mode-lock');
+
+    const albumBg = document.getElementById('albumBg');
+    const albumBgCanvas = document.getElementById('albumBgCanvas');
+    const editRays = document.getElementById('editRays');
+    const editFlare = document.getElementById('editFlare');
+    const editParticles = document.getElementById('editParticles');
+    const editFlash = document.getElementById('editFlash');
+    const editCamera = document.getElementById('editCamera');
+    const bgSongMeta = document.getElementById('bgSongMeta');
+    const bgSongTitle = document.getElementById('bgSongTitle');
+    const bgSongArtist = document.getElementById('bgSongArtist');
+    const lockNowPill = document.getElementById('lockNowPill');
+    const lnpArt = document.getElementById('lnpArt');
+    const lnpTitle = document.getElementById('lnpTitle');
+    const lnpArtist = document.getElementById('lnpArtist');
+    const lockClock = document.getElementById('lockClock');
+    const lockTopRight = document.getElementById('lockTopRight');
+    const lockFxBtn = document.getElementById('lockFxBtn');
+    const lockCloseBtn = document.getElementById('lockCloseBtn');
+    const overlayControls = document.getElementById('overlayControls');
+    const lockHint = document.getElementById('lockHint');
+    const clockDate = document.getElementById('clockDate');
+    const clockTime = document.getElementById('clockTime');
+    const stage = document.getElementById('stage');
+    const renderer = new LyricStageRenderer(stage);
+
+    const FONTS = {
+      segoe:   "'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif",
+      rounded: "'Arial Rounded MT Bold', 'Segoe UI Variable Display', ui-rounded, sans-serif",
+      georgia: "Georgia, 'Times New Roman', serif",
+      helv:    "'Helvetica Neue', Arial, sans-serif",
+      avenir:  "'Trebuchet MS', 'Segoe UI', sans-serif",
+      futura:  "'Century Gothic', Futura, sans-serif",
+      didot:   "'Bodoni MT', Didot, 'Playfair Display', Georgia, serif"
+    };
+
+    let settings = {};
+    let liveState = { mode: 'demo', playing: true, position: 0, ts: Date.now() };
+    let lyrics = { ok: false, lines: [] };
+    let lastThumb = '';
+    let albumPalette = null;
+
+    // ─── Edit Mode Camera Punch + Beat Flash ───
+    let punchZoom = 0;
+    let punchTilt = 0;
+    let punchDir = 1;
+    let fxClock = 0;
+    let lastFxPerf = performance.now();
+
+    function triggerEditPunch() {
+      if (mode !== 'lock' || settings.editFx === false) return;
+      punchZoom = 0.068;
+      punchDir = -punchDir;
+      punchTilt = punchDir * 1.45;
+      editFlash.classList.remove('pulse');
+      // Restart animation cleanly
+      requestAnimationFrame(() => editFlash.classList.add('pulse'));
+    }
+
+    renderer.onLineChange = () => triggerEditPunch();
+
+    // ─── Lightweight Floating Bokeh / Dust Particles (zero shadowBlur!) ───
+    const DUST = Array.from({ length: 34 }, (_, i) => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 0.9 + (i % 4) * 0.85,
+      vx: (Math.random() - 0.5) * 0.014,
+      vy: -0.018 - Math.random() * 0.024,
+      phase: Math.random() * Math.PI * 2,
+      tint: i % 5 === 0 ? '#a78bfa' : i % 7 === 0 ? '#7dd3fc' : '#ffffff'
+    }));
+
+    function drawParticles(dt) {
+      if (mode !== 'lock' || settings.editFx === false) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (editParticles.width !== w || editParticles.height !== h) {
+        editParticles.width = w;
+        editParticles.height = h;
+      }
+      const ctx = editParticles.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      const speedBoost = 1 + punchZoom * 18;
+      for (let i = 0; i < DUST.length; i++) {
+        const p = DUST[i];
+        p.x = (p.x + p.vx * dt * speedBoost + 1) % 1;
+        p.y = (p.y + p.vy * dt * speedBoost + 1) % 1;
+        const alpha = 0.14 + 0.34 * (0.5 + 0.5 * Math.sin(fxClock * 2.2 + p.phase));
+        ctx.fillStyle = p.tint;
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(p.x * w, p.y * h, p.r * (1 + punchZoom * 3), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    if (mode === 'overlay') {
+      overlayControls.style.display = 'flex';
+      let lastInteractive = false;
+      const setInter = (val) => {
+        if (val === lastInteractive) return;
+        lastInteractive = val;
+        window.verci.setOverlayInteractive(val);
+      };
+      overlayControls.addEventListener('mouseenter', () => setInter(true));
+      overlayControls.addEventListener('mouseleave', () => setInter(false));
+      document.addEventListener('mousemove', (e) => {
+        const r = overlayControls.getBoundingClientRect();
+        const pad = 8;
+        const inside = e.clientX >= r.left - pad && e.clientX <= r.right + pad && e.clientY >= r.top - pad && e.clientY <= r.bottom + pad;
+        setInter(inside);
+      });
+      document.getElementById('ovCloseBtn').onclick = () => window.verci.toggleOverlay(false);
+      document.getElementById('ovOpenBtn').onclick = () => window.verci.openStudio();
+      document.getElementById('ovStyleBtn').onclick = () => window.verci.nextStyle();
+    }
+
+    if (mode === 'lock') {
+      albumBg.style.display = 'block';
+      editRays.style.display = 'block';
+      editFlare.style.display = 'block';
+      editParticles.style.display = 'block';
+      editFlash.style.display = 'block';
+      bgSongMeta.style.display = 'flex';
+      lockNowPill.style.display = 'flex';
+      lockClock.style.display = 'block';
+      lockTopRight.style.display = 'flex';
+      lockHint.style.display = 'block';
+      lockCloseBtn.onclick = () => window.verci.closeLockScreen();
+      lockFxBtn.onclick = () => window.verci.saveSettings({ editFx: settings.editFx === false });
+
+      const updateClock = () => {
+        const d = new Date();
+        clockDate.textContent = d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+        clockTime.textContent = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s?(AM|PM)$/i, '');
+      };
+      updateClock();
+      setInterval(updateClock, 1000);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') window.verci.closeLockScreen();
+      });
+    }
+
+    function paintFallbackMesh() {
+      const ctx = albumBgCanvas.getContext('2d');
+      const g1 = ctx.createRadialGradient(7, 8, 2, 10, 12, 28);
+      g1.addColorStop(0, '#3a225d');
+      g1.addColorStop(0.55, '#192a56');
+      g1.addColorStop(1, '#0d101c');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, 32, 32);
+
+      const g2 = ctx.createRadialGradient(26, 22, 1, 24, 20, 22);
+      g2.addColorStop(0, 'rgba(205, 72, 114, 0.72)');
+      g2.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, 32, 32);
+    }
+
+    function paintAlbumMeshFromImage(img) {
+      const ctx = albumBgCanvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      const tiny = document.createElement('canvas');
+      tiny.width = 10; tiny.height = 10;
+      const tctx = tiny.getContext('2d');
+      tctx.imageSmoothingEnabled = true;
+      tctx.imageSmoothingQuality = 'high';
+      tctx.drawImage(img, 0, 0, 10, 10);
+
+      ctx.clearRect(0, 0, 32, 32);
+      ctx.filter = 'saturate(1.55) brightness(0.92)';
+      ctx.drawImage(tiny, 0, 0, 32, 32);
+      ctx.filter = 'none';
+    }
+
+    function updateBgMeta() {
+      if (mode !== 'lock') return;
+      const fxOn = settings.editFx !== false;
+      document.body.classList.toggle('edit-fx', fxOn);
+      lockFxBtn.classList.toggle('on', fxOn);
+      lockFxBtn.textContent = fxOn ? '✦ Edit FX' : 'Edit FX';
+      if (!fxOn) {
+        editCamera.style.transform = '';
+      }
+
+      const showTitle = settings.showBgTitle !== false;
+      const showBg = settings.albumBg !== false;
+      albumBg.style.opacity = showBg ? '1' : '0';
+      bgSongMeta.style.opacity = showTitle ? '1' : '0';
+
+      const rawTitle = (liveState.title || '').replace(/\s*\(Built-in Demo\)\s*/i, '');
+      const title = rawTitle || 'VerciFree';
+      const artist = liveState.artist || '';
+      bgSongTitle.textContent = title;
+      bgSongArtist.textContent = artist;
+      lnpTitle.textContent = title;
+      lnpArtist.textContent = artist || (liveState.source || '');
+
+      if (liveState.thumbnail) {
+        lnpArt.src = liveState.thumbnail;
+        lnpArt.style.display = 'block';
+      } else {
+        lnpArt.style.display = 'none';
+      }
+      if (!liveState.thumbnail && !albumPalette) {
+        paintFallbackMesh();
+      }
+    }
+
+    function applyVars() {
+      const style = VERCI_STYLES.find((s) => s.id === settings.style) || VERCI_STYLES[0];
+      const useAlbum = settings.matchAlbum && albumPalette && !style.native;
+      document.documentElement.style.setProperty('--lyric-color', useAlbum ? albumPalette.lyric : (settings.lyricColor || '#f3d7de'));
+      document.documentElement.style.setProperty('--highlight-color', useAlbum ? albumPalette.highlight : (settings.highlightColor || '#ff4d79'));
+      document.documentElement.style.setProperty('--secondary-color', settings.secondaryColor || '#9898a6');
+      document.documentElement.style.setProperty('--scale', String(((settings.scale || 100) / 100) * (mode === 'overlay' ? 0.88 : 1.06)));
+      document.documentElement.style.setProperty('--lyric-font', FONTS[settings.font] || FONTS.segoe);
+      document.body.classList.toggle('zoom-on', settings.zoomEffect !== false);
+      updateBgMeta();
+    }
+
+    function extractPalette(dataUrl) {
+      if (!dataUrl || dataUrl === lastThumb) return;
+      lastThumb = dataUrl;
+      const img = new Image();
+      img.onload = () => {
+        try {
+          if (mode === 'lock') paintAlbumMeshFromImage(img);
+          const c = document.createElement('canvas');
+          c.width = 20; c.height = 20;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, 20, 20);
+          const d = ctx.getImageData(0, 0, 20, 20).data;
+          let br = 255, bg = 77, bb = 121, bs = -1;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            const lum = (mx + mn) / 2;
+            if (lum < 45 || lum > 228) continue;
+            if (mx - mn > bs) { bs = mx - mn; br = r; bg = g; bb = b; }
+          }
+          const h = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+          albumPalette = {
+            highlight: `#${h(br)}${h(bg)}${h(bb)}`,
+            lyric: `#${h(br * 0.35 + 255 * 0.65)}${h(bg * 0.35 + 255 * 0.65)}${h(bb * 0.35 + 255 * 0.65)}`
+          };
+          applyVars();
+        } catch {}
+      };
+      img.src = dataUrl;
+    }
+
+    // Anti-stutter monotonic 144Hz PLL clock
+    let smoothPos = 0;
+    let lastFrameMs = performance.now();
+    let lastClockTrack = '';
+    let lastWasPlaying = false;
+
+    function getTime() {
+      const nowPerf = performance.now();
+      const dt = Math.min(0.05, Math.max(0, (nowPerf - lastFrameMs) / 1000));
+      lastFrameMs = nowPerf;
+      const tk = `${liveState.source}|${liveState.title}`;
+      let target = liveState.position || 0;
+      if (liveState.playing && liveState.ts) {
+        target += Math.max(0, Math.min(1.5, (Date.now() - liveState.ts) / 1000));
+      }
+      if (tk !== lastClockTrack || liveState.playing !== lastWasPlaying) {
+        lastClockTrack = tk;
+        lastWasPlaying = !!liveState.playing;
+        smoothPos = target;
+      } else if (liveState.playing) {
+        const drift = target - smoothPos;
+        if (Math.abs(drift) > 1.35) {
+          smoothPos = target;
+        } else {
+          const rate = drift > 0.25 ? 1.15 : drift < -0.25 ? 0.85 : 1.0;
+          smoothPos += dt * rate;
+        }
+      } else {
+        smoothPos = target;
+      }
+      return Math.max(0, smoothPos - (settings.offset || 0));
+    }
+
+    function frame() {
+      const nowP = performance.now();
+      const fdt = Math.min(0.05, Math.max(0.001, (nowP - lastFxPerf) / 1000));
+      lastFxPerf = nowP;
+      fxClock += fdt;
+
+      // Update Edit Camera drift, tilt & elastic zoom-punch (pure GPU transform!)
+      if (mode === 'lock' && settings.editFx !== false) {
+        const decay = Math.exp(-fdt * 6.5);
+        punchZoom *= decay;
+        punchTilt *= decay;
+        const swayX = Math.sin(fxClock * 0.72) * 11;
+        const swayY = Math.cos(fxClock * 0.56) * 7;
+        const driftRot = Math.sin(fxClock * 0.48) * 1.15 + punchTilt;
+        const scale = 1.01 + Math.sin(fxClock * 0.65) * 0.014 + punchZoom;
+        editCamera.style.transform = `translate3d(${swayX.toFixed(1)}px,${swayY.toFixed(1)}px,0) rotate(${driftRot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+        drawParticles(fdt);
+      }
+
+      if (mode === 'overlay' && !liveState.playing && liveState.mode !== 'demo') {
+        stage.style.opacity = '0';
+        requestAnimationFrame(frame);
+        return;
+      }
+      stage.style.opacity = '1';
+      if (isPrimary || ['constellation', 'branches', 'web', 'native'].includes(settings.style)) {
+        renderer.render({
+          styleId: settings.style || 'native',
+          lines: lyrics.lines || [],
+          time: getTime(),
+          settings,
+          meta: liveState
+        });
+      }
+      requestAnimationFrame(frame);
+    }
+
+    (async function boot() {
+      if (mode === 'lock') paintFallbackMesh();
+      const init = await window.verci.getInit();
+      settings = init.settings || {};
+      liveState = init.state || liveState;
+      lyrics = init.lyrics || lyrics;
+      if (liveState.thumbnail) extractPalette(liveState.thumbnail);
+      applyVars();
+
+      window.verci.onState((s) => {
+        liveState = s;
+        if (s.thumbnail) extractPalette(s.thumbnail);
+        else {
+          lastThumb = '';
+          albumPalette = null;
+          if (mode === 'lock') paintFallbackMesh();
+        }
+        applyVars();
+      });
+      window.verci.onTick((s) => {
+        const prevThumb = liveState.thumbnail;
+        liveState = s;
+        if (s.thumbnail === undefined && prevThumb) liveState.thumbnail = prevThumb;
+      });
+      window.verci.onLyrics((l) => { lyrics = l || { ok: false, lines: [] }; });
+      window.verci.onSettings((s) => { settings = s; applyVars(); });
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

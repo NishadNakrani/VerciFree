@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>VerciFree</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="studio-shell" id="shell">
+    <!-- Top Verci 2 Navigation Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="../build/icon.png" alt="VerciFree logo" />
+        <span>VerciFree</span>
+      </div>
+
+      <nav class="glass-pill nav-pill" aria-label="Settings">
+        <button data-pop="size">Size</button>
+        <button data-pop="font">Font</button>
+        <button data-pop="screen">Screen</button>
+        <button data-pop="aesthetics">Aesthetics</button>
+      </nav>
+
+      <div class="right-controls">
+        <!-- Player Status Pills (Mochy + Spotify + Apple Music dots) -->
+        <div class="glass-pill" id="playerPill">
+          <button class="icon-btn" data-pop="status" title="Mochy status">
+            <svg viewBox="0 0 24 24"><rect width="24" height="24" rx="7" fill="url(#mochyGrad)"/><defs><linearGradient id="mochyGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff4d79"/><stop offset="100%" stop-color="#7b5cff"/></linearGradient></defs><path d="M6.5 17V7.5L12 13l5.5-5.5V17" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="status-dot" id="dotMochy"></span>
+          </button>
+          <button class="icon-btn" data-pop="status" title="Spotify status">
+            <svg viewBox="0 0 24 24" fill="#1DB954"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.58 14.42a.62.62 0 0 1-.86.2c-2.35-1.44-5.31-1.76-8.8-.96a.62.62 0 1 1-.28-1.22c3.82-.87 7.1-.5 9.74 1.12a.62.62 0 0 1 .2.86zm1.22-2.72a.78.78 0 0 1-1.07.26c-2.69-1.65-6.8-2.13-9.98-1.17a.78.78 0 0 1-.45-1.5c3.64-1.1 8.17-.57 11.25 1.33.36.23.48.71.25 1.08zm.1-2.83C14.67 8.95 9.35 8.77 6.27 9.7a.94.94 0 1 1-.54-1.8c3.54-1.07 9.42-.86 13.13 1.34a.94.94 0 0 1-.96 1.63z"/></svg>
+            <span class="status-dot" id="dotSpotify"></span>
+          </button>
+          <button class="icon-btn" data-pop="status" title="Apple Music status">
+            <svg viewBox="0 0 24 24" fill="#FA2D48"><path d="M17.5 3.5L9.5 5.2v9.95a2.8 2.8 0 1 0 1.8 2.6V9.7l5.2-1.1v5.15a2.8 2.8 0 1 0 1.8 2.6V4.5a.9.9 0 0 0-.8-1z"/></svg>
+            <span class="status-dot" id="dotApple"></span>
+          </button>
+        </div>
+
+        <!-- Refresh & Overlay Quick Actions -->
+        <div class="glass-pill">
+          <button class="icon-btn" id="btnLyricsFolder" title="Open Custom .lrc Lyrics Folder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+          </button>
+          <button class="icon-btn" id="btnRefresh" title="Refresh lyrics">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+        </div>
+
+        <!-- Custom Frameless Window Controls -->
+        <div class="win-btns">
+          <button class="win-btn quit" id="winQuit" title="Quit VerciFree (Ctrl+Alt+Q)">Quit</button>
+          <button class="win-btn" id="winMin" title="Minimize">─</button>
+          <button class="win-btn" id="winMax" title="Maximize">□</button>
+          <button class="win-btn close" id="winClose" title="Close (or hide to tray if Overlay is ON)">×</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Popover: Size (matches Verci 2 A ───●─── A layout) -->
+    <div class="popover" id="pop-size">
+      <div style="display:flex;align-items:center;gap:12px;padding:6px 0 14px">
+        <span style="font-size:12px;opacity:0.75;font-weight:500">A</span>
+        <input id="sizeRange" class="range-input" type="range" min="65" max="155" step="1" value="100" />
+        <span style="font-size:21px;opacity:0.9;font-weight:500">A</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span id="sizeVal" style="font-variant-numeric:tabular-nums;font-weight:600;font-size:14px">100%</span>
+        <button class="pill-btn" id="sizeReset">Reset</button>
+      </div>
+    </div>
+
+    <!-- Popover: Font -->
+    <div class="popover" id="pop-font" style="width:260px;padding:12px">
+      <div id="fontList"></div>
+      <div class="pop-note" style="padding:0 10px 4px">iPhone-screen styles keep their own native font.</div>
+    </div>
+
+    <!-- Popover: Screen -->
+    <div class="popover" id="pop-screen" style="width:330px">
+      <div class="pop-row">
+        <div>
+          <div class="pop-title">Desktop Overlay</div>
+          <div class="pop-sub">Click-through strip · <b>Ctrl+Alt+O</b> off · <b>Ctrl+Alt+Q</b> quit</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkOverlay" /><span></span></label>
+      </div>
+      <div class="pop-row">
+        <div>
+          <div class="pop-title">Keep the screen awake</div>
+          <div class="pop-sub">While music is playing or lock lyrics are open.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkAwake" /><span></span></label>
+      </div>
+      <div class="pop-row">
+        <div>
+          <div class="pop-title">All media apps</div>
+          <div class="pop-sub">Also follow YouTube Music, Chrome, Edge &amp; more.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkAllMedia" /><span></span></label>
+      </div>
+      <div class="pop-row">
+        <div>
+          <div class="pop-title">Preview demo when idle</div>
+          <div class="pop-sub">Animate a sample track if no music is playing.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkDemo" /><span></span></label>
+      </div>
+      <div class="pop-label-sm">Show on</div>
+      <div id="displayList"></div>
+    </div>
+
+    <!-- Popover: Aesthetics -->
+    <div class="popover" id="pop-aesthetics">
+      <div class="pop-row">
+        <div>
+          <div class="pop-title">Match the album cover</div>
+          <div class="pop-sub">Colors follow whatever is playing.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkAlbum" /><span></span></label>
+      </div>
+      <div class="pop-row">
+        <div>
+          <div class="pop-title">Album-cover background</div>
+          <div class="pop-sub">Replace black Full Screen backdrop with song cover colors.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkAlbumBg" checked /><span></span></label>
+      </div>
+      <div class="pop-row">
+        <div>
+          <div class="pop-title">Song title in background</div>
+          <div class="pop-sub">Show the current song name softly at the bottom.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkBgTitle" checked /><span></span></label>
+      </div>
+      <div class="pop-row">
+        <div>
+          <div class="pop-title">Zoom transition effect</div>
+          <div class="pop-sub">Zoom in on active lyrics, zoom out on change.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkZoom" checked /><span></span></label>
+      </div>
+      <div class="pop-row">
+        <div>
+          <div class="pop-title">Full Screen Edit FX</div>
+          <div class="pop-sub">3D camera sway, light rays, sparkles &amp; beat flash.</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkEditFx" checked /><span></span></label>
+      </div>
+      <div class="pop-row">
+        <div>
+          <div class="pop-title">Romanize Hindi → English</div>
+          <div class="pop-sub">Show Hindi lyrics phonetically (e.g. "namaste").</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="chkRomanize" checked /><span></span></label>
+      </div>
+      <div class="pop-row">
+        <span class="pop-title" style="font-weight:500">Lyric text</span>
+        <input type="color" class="color-well" id="colLyric" value="#f3d7de" />
+      </div>
+      <div class="pop-row">
+        <span class="pop-title" style="font-weight:500">Highlight</span>
+        <input type="color" class="color-well" id="colHighlight" value="#ff4d79" />
+      </div>
+      <div class="pop-row">
+        <span class="pop-title" style="font-weight:500">Secondary text</span>
+        <input type="color" class="color-well" id="colSecondary" value="#9898a6" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px">
+        <button class="pill-btn" id="colorsReset">Reset colors</button>
+      </div>
+      <div class="pop-note">The iPhone-screen styles always use Apple's own colors.</div>
+    </div>
+
+    <!-- Popover: Player Status (mirrors Verci 2 checklist + timing nudge) -->
+    <div class="popover align-right" id="pop-status" style="width:320px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;font-size:18px" id="stIcon">♪</div>
+        <div>
+          <div class="pop-title" id="stTitle">Media Player</div>
+          <div class="pop-sub" id="stBadge">Checking…</div>
+        </div>
+      </div>
+      <div class="check-list" id="stChecks"></div>
+
+      <div class="pop-label-sm" style="margin-top:14px">Connected Player</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap" id="prefPills">
+        <button class="pill-btn" data-pref="mochy">Mochy</button>
+        <button class="pill-btn" data-pref="spotify">Spotify</button>
+        <button class="pill-btn" data-pref="apple">Apple Music</button>
+        <button class="pill-btn" data-pref="auto">All Apps</button>
+      </div>
+
+      <div class="nudge-box">
+        <button class="nudge-btn" id="nudgeMinus" title="Earlier by 1s">-1s</button>
+        <div style="text-align:center">
+          <div style="font-size:20px;font-weight:700;font-variant-numeric:tabular-nums" id="nudgeVal">0 s</div>
+          <div style="font-size:11px;color:rgba(255,255,255,0.55)" id="nudgeSub">Lyrics on their own timing</div>
+        </div>
+        <button class="nudge-btn" id="nudgePlus" title="Later by 1s (Bluetooth)">+1s</button>
+      </div>
+      <div class="pop-note" style="display:flex;justify-content:space-between;align-items:center">
+        <span>Fine-tune: <button class="pill-btn" style="padding:2px 8px" id="nudgeM25">-0.25s</button> <button class="pill-btn" style="padding:2px 8px" id="nudgeP25">+0.25s</button></span>
+        <button class="pill-btn" style="padding:2px 8px" id="nudgeReset">0s</button>
+      </div>
+    </div>
+
+    <!-- Hero Preview Carousel -->
+    <main class="hero">
+      <button class="carousel-arrow prev" id="btnPrev" title="Previous style">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+
+      <div class="studio-bg-title" id="studioBgTitle">
+        <div class="sbt-name" id="sbtName"></div>
+        <div class="sbt-artist" id="sbtArtist"></div>
+      </div>
+
+      <div class="lyric-stage" id="heroStage" style="z-index:5"></div>
+
+      <button class="carousel-arrow next" id="btnNext" title="Next style">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+
+      <!-- Bottom-left style info -->
+      <div class="hero-meta">
+        <div class="hero-cat" id="heroCat">iPhone screens</div>
+        <h1 class="hero-title" id="heroTitle">Native Design</h1>
+        <p class="hero-desc" id="heroDesc">The song as a Messages thread, a bubble for every line.</p>
+        <div class="hero-actions">
+          <button class="select-btn selected" id="btnSelect">✓ Selected</button>
+          <button class="pin-btn" id="btnPin" title="Pin style">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 3l5 5-2 2-2.5-1L13 12.5l1.5 5-1.5 1.5L9.5 15 5 19.5 4.5 19 9 14.5 5 11l1.5-1.5 5 1.5L15 7.5 14 5l2-2z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pagination dots -->
+      <div class="dots" id="dots"></div>
+
+      <!-- Bottom-right quick actions -->
+      <div class="hero-right-dock">
+        <button class="dock-pill" id="btnPrevTrack" title="Previous track">⏮</button>
+        <button class="dock-pill" id="btnPlayPause" title="Play / Pause">⏸</button>
+        <button class="dock-pill" id="btnNextTrack" title="Next track">⏭</button>
+        <button class="dock-pill" id="btnOverlay" title="Toggle click-through desktop overlay (Ctrl+Alt+O to turn off, Ctrl+Alt+Q to quit)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+          Overlay
+        </button>
+        <button class="dock-pill" id="btnLock" title="Open full-screen lyrics (Ctrl+Alt+L)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+          Full Screen
+        </button>
+      </div>
+    </main>
+
+    <!-- Bottom "All styles" Strip -->
+    <section class="styles-strip-wrap">
+      <div class="styles-strip-head">
+        <h2>All styles</h2>
+        <div class="now-mini" id="nowMini">
+          <img id="miniArt" style="display:none" alt="" />
+          <span id="miniTrack">Built-in Preview — City Slows</span>
+        </div>
+      </div>
+      <div class="styles-strip" id="stylesStrip"></div>
+    </section>
+  </div>
+
+  <script src="icons.js"></script>
+  <script src="transliterate.js"></script>
+  <script src="styles-renderer.js"></script>
+  <script>
+    const FONTS = [
+      { id: 'segoe',    label: 'Segoe UI',       css: "'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif" },
+      { id: 'rounded',  label: 'Rounded',        css: "'Arial Rounded MT Bold', 'Segoe UI Variable Display', ui-rounded, sans-serif" },
+      { id: 'georgia',  label: 'New York / Serif', css: "Georgia, 'Times New Roman', serif" },
+      { id: 'helv',     label: 'Helvetica Neue', css: "'Helvetica Neue', Arial, sans-serif" },
+      { id: 'avenir',   label: 'Avenir Next',    css: "'Trebuchet MS', 'Segoe UI', sans-serif" },
+      { id: 'futura',   label: 'Futura',         css: "'Century Gothic', Futura, sans-serif" },
+      { id: 'didot',    label: 'Didot',          css: "'Bodoni MT', Didot, 'Playfair Display', Georgia, serif" }
+    ];
+
+    const shell = document.getElementById('shell');
+    const heroStage = document.getElementById('heroStage');
+    const renderer = new LyricStageRenderer(heroStage);
+
+    let settings = {};
+    let liveState = { mode: 'demo', playing: true, position: 0, ts: Date.now() };
+    let lyrics = { ok: false, lines: [] };
+    let displays = [];
+    let browseIdx = 0;
+    let openPop = null;
+    let lastThumbExtracted = '';
+    let albumPalette = null;
+
+    function getStyleById(id) {
+      return VERCI_STYLES.find((s) => s.id === id) || VERCI_STYLES[0];
+    }
+
+    function applyVisualVars() {
+      const style = getStyleById(VERCI_STYLES[browseIdx]?.id || settings.style);
+      const [bgA, bgB, bgC] = style.bg;
+      const useAlbumBg = settings.albumBg !== false && albumPalette && liveState.hasMedia;
+      document.documentElement.style.setProperty('--bg-a', useAlbumBg ? albumPalette.bgA : bgA);
+      document.documentElement.style.setProperty('--bg-b', useAlbumBg ? albumPalette.bgB : bgB);
+      document.documentElement.style.setProperty('--bg-c', useAlbumBg ? albumPalette.bgC : bgC);
+
+      const sbt = document.getElementById('studioBgTitle');
+      if (sbt) {
+        sbt.style.display = settings.showBgTitle !== false ? 'flex' : 'none';
+        document.getElementById('sbtName').textContent = (liveState.title || '').replace(/\s*\(Built-in Demo\)\s*/i, '');
+        document.getElementById('sbtArtist').textContent = liveState.artist || '';
+      }
+
+      const useAlbum = settings.matchAlbum && albumPalette && !style.native;
+      document.documentElement.style.setProperty('--lyric-color', useAlbum ? albumPalette.lyric : (settings.lyricColor || '#f3d7de'));
+      document.documentElement.style.setProperty('--highlight-color', useAlbum ? albumPalette.highlight : (settings.highlightColor || '#ff4d79'));
+      document.documentElement.style.setProperty('--secondary-color', settings.secondaryColor || '#9898a6');
+      document.documentElement.style.setProperty('--scale', String((settings.scale || 100) / 100));
+      const f = FONTS.find((x) => x.id === settings.font) || FONTS[0];
+      document.documentElement.style.setProperty('--lyric-font', f.css);
+      document.body.classList.toggle('zoom-on', settings.zoomEffect !== false);
+    }
+
+    function extractAlbumPalette(dataUrl) {
+      if (!dataUrl || dataUrl === lastThumbExtracted) return;
+      lastThumbExtracted = dataUrl;
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 24; c.height = 24;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, 24, 24);
+          const d = ctx.getImageData(0, 0, 24, 24).data;
+          let bestR = 255, bestG = 77, bestB = 121, bestSat = -1;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            const lum = (mx + mn) / 2;
+            if (lum < 50 || lum > 225) continue;
+            const sat = mx - mn;
+            if (sat > bestSat) {
+              bestSat = sat;
+              bestR = r; bestG = g; bestB = b;
+            }
+          }
+          const toHex = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+          const highlight = `#${toHex(bestR)}${toHex(bestG)}${toHex(bestB)}`;
+          const lyric = `#${toHex(bestR * 0.35 + 255 * 0.65)}${toHex(bestG * 0.35 + 255 * 0.65)}${toHex(bestB * 0.35 + 255 * 0.65)}`;
+          const bgA = `#${toHex(bestR * 0.58)}${toHex(bestG * 0.58)}${toHex(bestB * 0.58)}`;
+          const bgB = `#${toHex(bestR * 0.14)}${toHex(bestG * 0.14)}${toHex(bestB * 0.14)}`;
+          const bgC = `#${toHex(bestR * 0.42 + 40)}${toHex(bestG * 0.36 + 20)}${toHex(bestB * 0.52 + 30)}`;
+          albumPalette = { highlight, lyric, bgA, bgB, bgC };
+          applyVisualVars();
+        } catch {}
+      };
+      img.src = dataUrl;
+    }
+
+    function updateHeroMeta() {
+      const s = VERCI_STYLES[browseIdx] || VERCI_STYLES[0];
+      document.getElementById('heroCat').textContent = s.cat;
+      document.getElementById('heroTitle').textContent = s.name;
+      document.getElementById('heroDesc').textContent = s.desc;
+
+      const isSel = settings.style === s.id;
+      const btnSel = document.getElementById('btnSelect');
+      btnSel.textContent = isSel ? '✓ Selected' : 'Select';
+      btnSel.classList.toggle('selected', isSel);
+
+      const isPinned = (settings.pinned || []).includes(s.id);
+      document.getElementById('btnPin').classList.toggle('pinned', isPinned);
+
+      document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === browseIdx));
+      document.querySelectorAll('.style-card').forEach((c) => c.classList.toggle('active', c.dataset.id === s.id));
+      applyVisualVars();
+    }
+
+    function buildStripAndDots() {
+      const strip = document.getElementById('stylesStrip');
+      const dots = document.getElementById('dots');
+      strip.innerHTML = '';
+      dots.innerHTML = '';
+      VERCI_STYLES.forEach((s, i) => {
+        const dot = document.createElement('button');
+        dot.className = 'dot' + (i === browseIdx ? ' active' : '');
+        dot.title = s.name;
+        dot.onclick = () => { browseIdx = i; updateHeroMeta(); };
+        dots.appendChild(dot);
+
+        const card = document.createElement('div');
+        card.className = 'style-card' + (s.id === VERCI_STYLES[browseIdx].id ? ' active' : '');
+        card.dataset.id = s.id;
+        card.style.background = s.cardBg;
+        const selBadge = settings.style === s.id ? '<span class="style-card-badge">✓ Selected</span>' : '';
+        const pinBadge = (settings.pinned || []).includes(s.id)
+          ? '<span class="style-card-pin"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 3l5 5-2 2-2.5-1L13 12.5l1.5 5-1.5 1.5L9.5 15 5 19.5 4.5 19 9 14.5 5 11l1.5-1.5 5 1.5L15 7.5 14 5l2-2z"/></svg></span>'
+          : '';
+        card.innerHTML = `${pinBadge}${selBadge}<div class="style-card-preview">${s.mini}</div><div class="style-card-name">${s.name}</div>`;
+        card.onclick = async () => {
+          // Single-click immediately previews AND selects so Overlay always matches!
+          browseIdx = i;
+          updateHeroMeta();
+          card.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          if (settings.style !== s.id) {
+            await window.verci.saveSettings({ style: s.id });
+          }
+        };
+        strip.appendChild(card);
+      });
+    }
+
+    function buildFonts() {
+      const box = document.getElementById('fontList');
+      box.innerHTML = '';
+      FONTS.forEach((f) => {
+        const b = document.createElement('button');
+        b.className = 'font-item' + (settings.font === f.id ? ' active' : '');
+        b.style.fontFamily = f.css;
+        b.innerHTML = `<span>${f.label}</span>${settings.font === f.id ? '<span>✓</span>' : ''}`;
+        b.onclick = () => window.verci.saveSettings({ font: f.id });
+        box.appendChild(b);
+      });
+    }
+
+    function buildDisplays() {
+      const box = document.getElementById('displayList');
+      box.innerHTML = '';
+      displays.forEach((d) => {
+        const row = document.createElement('div');
+        row.className = 'pop-row';
+        row.innerHTML = `<div><div class="pop-title" style="font-weight:500">${d.label}${d.primary ? ' (Main)' : ''}</div></div>
+          <label class="switch"><input type="checkbox" ${d.enabled ? 'checked' : ''} /><span></span></label>`;
+        row.querySelector('input').onchange = async (e) => {
+          displays = await window.verci.setDisplayEnabled(d.id, e.target.checked);
+          buildDisplays();
+        };
+        box.appendChild(row);
+      });
+    }
+
+    function updateStatusUI() {
+      document.getElementById('dotMochy').classList.toggle('on', !!liveState.mochyOpen);
+      document.getElementById('dotSpotify').classList.toggle('on', !!liveState.spotifyOpen);
+      document.getElementById('dotApple').classList.toggle('on', !!liveState.appleOpen);
+      document.getElementById('btnOverlay').classList.toggle('on', !!settings.overlayEnabled);
+      document.getElementById('btnPlayPause').textContent = liveState.playing ? '⏸' : '▶';
+
+      document.querySelectorAll('#prefPills [data-pref]').forEach((b) => {
+        const cur = settings.allMedia ? 'auto' : (settings.sourcePref || 'mochy');
+        const on = b.dataset.pref === cur;
+        b.style.background = on ? '#0a84ff' : 'rgba(255,255,255,0.1)';
+        b.style.borderColor = on ? '#0a84ff' : 'rgba(255,255,255,0.14)';
+      });
+
+      const miniArt = document.getElementById('miniArt');
+      if (liveState.thumbnail) {
+        miniArt.src = liveState.thumbnail;
+        miniArt.style.display = 'block';
+        extractAlbumPalette(liveState.thumbnail);
+      } else {
+        miniArt.style.display = 'none';
+        if (!liveState.hasMedia) albumPalette = null;
+      }
+
+      const miniTrack = document.getElementById('miniTrack');
+      if (liveState.mode === 'demo') {
+        miniTrack.textContent = 'Preview Mode — City Slows (play Mochy to sync live)';
+      } else if (liveState.hasMedia) {
+        miniTrack.textContent = `${liveState.source} · ${liveState.title}${liveState.artist ? ' — ' + liveState.artist : ''} · ${liveState.lyricsTiming || ''}`;
+      } else {
+        miniTrack.textContent = 'No media playing';
+      }
+      applyVisualVars();
+
+      // Player Status popover
+      document.getElementById('stTitle').textContent = liveState.hasMedia ? liveState.source : (liveState.mochyOpen ? 'Mochy' : liveState.spotifyOpen ? 'Spotify' : liveState.appleOpen ? 'Apple Music' : 'Mochy');
+      document.getElementById('stBadge').textContent = liveState.hasMedia && liveState.playing ? '● Synced' : liveState.hasMedia ? '● Paused' : '● Waiting for Mochy';
+      const checks = [
+        { ok: !!(liveState.mochyOpen || liveState.spotifyOpen || liveState.appleOpen || liveState.hasMedia), text: liveState.mochyOpen ? 'Mochy connected' : 'Open Mochy to sync live' },
+        { ok: liveState.hasMedia, text: liveState.hasMedia ? `Playing "${liveState.title}"` : 'Play a song to sync live' },
+        {
+          ok: liveState.hasMedia && liveState.lyricsStatus === 'ready',
+          warn: liveState.hasMedia && liveState.lyricsStatus === 'loading',
+          text: liveState.hasMedia
+            ? (liveState.lyricsStatus === 'ready'
+              ? `Lyrics found (${liveState.lyricsSource}, ${liveState.lyricsTiming})`
+              : liveState.lyricsStatus === 'loading' ? 'Searching LRCLIB & NetEase…' : 'No synced lyrics found — drop a .lrc file')
+            : 'Built-in preview track active'
+        }
+      ];
+      document.getElementById('stChecks').innerHTML = checks.map((c) => `
+        <div class="check-item">
+          <span class="check-badge ${c.ok ? 'ok' : c.warn ? 'warn' : ''}">${c.ok ? '✓' : c.warn ? '…' : '·'}</span>
+          <span>${c.text}</span>
+        </div>`).join('');
+
+      const off = Number(settings.offset || 0);
+      document.getElementById('nudgeVal').textContent = `${off > 0 ? '+' : ''}${off.toFixed(off % 1 === 0 ? 0 : 2)} s`;
+      document.getElementById('nudgeSub').textContent = off === 0
+        ? 'Lyrics on their own timing'
+        : off > 0 ? 'Lyrics delayed (later)' : 'Lyrics shifted earlier';
+    }
+
+    function syncControls() {
+      document.getElementById('sizeRange').value = settings.scale || 100;
+      document.getElementById('sizeVal').textContent = `${settings.scale || 100}%`;
+      document.getElementById('chkOverlay').checked = !!settings.overlayEnabled;
+      document.getElementById('chkAwake').checked = !!settings.keepAwake;
+      document.getElementById('chkAllMedia').checked = !!settings.allMedia;
+      document.getElementById('chkDemo').checked = !!settings.autoDemoWhenIdle;
+      document.getElementById('chkAlbum').checked = !!settings.matchAlbum;
+      document.getElementById('chkAlbumBg').checked = settings.albumBg !== false;
+      document.getElementById('chkBgTitle').checked = settings.showBgTitle !== false;
+      document.getElementById('chkZoom').checked = settings.zoomEffect !== false;
+      document.getElementById('chkEditFx').checked = settings.editFx !== false;
+      document.getElementById('chkRomanize').checked = settings.romanizeHindi !== false;
+      document.getElementById('colLyric').value = settings.lyricColor || '#f3d7de';
+      document.getElementById('colHighlight').value = settings.highlightColor || '#ff4d79';
+      document.getElementById('colSecondary').value = settings.secondaryColor || '#9898a6';
+      buildFonts();
+      buildStripAndDots();
+      updateHeroMeta();
+      updateStatusUI();
+    }
+
+    // Popover toggling
+    function setOpenPopover(name) {
+      openPop = openPop === name ? null : name;
+      document.querySelectorAll('.popover').forEach((p) => p.classList.remove('open'));
+      document.querySelectorAll('[data-pop]').forEach((b) => b.classList.remove('active'));
+      if (openPop) {
+        const el = document.getElementById(`pop-${openPop}`);
+        if (el) el.classList.add('open');
+        document.querySelectorAll(`[data-pop="${openPop}"]`).forEach((b) => b.classList.add('active'));
+      }
+    }
+    document.querySelectorAll('[data-pop]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setOpenPopover(btn.dataset.pop);
+      });
+    });
+    document.querySelectorAll('.popover').forEach((p) => p.addEventListener('click', (e) => e.stopPropagation()));
+    document.addEventListener('click', () => setOpenPopover(null));
+
+    // Carousel & action buttons — switching style immediately applies to Overlay & Lock Screen too!
+    const pickStyleIdx = (nextIdx) => {
+      browseIdx = (nextIdx + VERCI_STYLES.length) % VERCI_STYLES.length;
+      updateHeroMeta();
+      const id = VERCI_STYLES[browseIdx].id;
+      if (settings.style !== id) window.verci.saveSettings({ style: id });
+    };
+    document.getElementById('btnPrev').onclick = () => pickStyleIdx(browseIdx - 1);
+    document.getElementById('btnNext').onclick = () => pickStyleIdx(browseIdx + 1);
+    document.getElementById('btnSelect').onclick = () => pickStyleIdx(browseIdx);
+    document.getElementById('btnPin').onclick = () => {
+      const id = VERCI_STYLES[browseIdx].id;
+      const cur = new Set(settings.pinned || []);
+      if (cur.has(id)) cur.delete(id);
+      else cur.add(id);
+      window.verci.saveSettings({ pinned: [...cur] });
+    };
+
+    document.getElementById('sizeRange').oninput = (e) => {
+      const v = Number(e.target.value);
+      settings.scale = v;
+      document.getElementById('sizeVal').textContent = `${v}%`;
+      applyVisualVars();
+    };
+    document.getElementById('sizeRange').onchange = (e) => window.verci.saveSettings({ scale: Number(e.target.value) });
+    document.getElementById('sizeReset').onclick = () => window.verci.saveSettings({ scale: 100 });
+
+    document.getElementById('chkOverlay').onchange = (e) => window.verci.toggleOverlay(e.target.checked);
+    document.getElementById('chkAwake').onchange = (e) => window.verci.saveSettings({ keepAwake: e.target.checked });
+    document.getElementById('chkAllMedia').onchange = (e) => window.verci.saveSettings({
+      allMedia: e.target.checked,
+      sourcePref: e.target.checked ? 'auto' : 'mochy'
+    });
+    document.getElementById('chkDemo').onchange = (e) => window.verci.saveSettings({ autoDemoWhenIdle: e.target.checked });
+    document.getElementById('chkAlbum').onchange = (e) => window.verci.saveSettings({ matchAlbum: e.target.checked });
+    document.getElementById('chkAlbumBg').onchange = (e) => window.verci.saveSettings({ albumBg: e.target.checked });
+    document.getElementById('chkBgTitle').onchange = (e) => window.verci.saveSettings({ showBgTitle: e.target.checked });
+    document.getElementById('chkZoom').onchange = (e) => window.verci.saveSettings({ zoomEffect: e.target.checked });
+    document.getElementById('chkEditFx').onchange = (e) => window.verci.saveSettings({ editFx: e.target.checked });
+    document.getElementById('chkRomanize').onchange = (e) => window.verci.saveSettings({ romanizeHindi: e.target.checked });
+
+    document.getElementById('colLyric').oninput = (e) => { settings.lyricColor = e.target.value; applyVisualVars(); };
+    document.getElementById('colLyric').onchange = (e) => window.verci.saveSettings({ lyricColor: e.target.value, matchAlbum: false });
+    document.getElementById('colHighlight').oninput = (e) => { settings.highlightColor = e.target.value; applyVisualVars(); };
+    document.getElementById('colHighlight').onchange = (e) => window.verci.saveSettings({ highlightColor: e.target.value, matchAlbum: false });
+    document.getElementById('colSecondary').oninput = (e) => { settings.secondaryColor = e.target.value; applyVisualVars(); };
+    document.getElementById('colSecondary').onchange = (e) => window.verci.saveSettings({ secondaryColor: e.target.value });
+    document.getElementById('colorsReset').onclick = () => window.verci.saveSettings({
+      lyricColor: '#F3D7DE', highlightColor: '#FF4D79', secondaryColor: '#9898A6', matchAlbum: true
+    });
+
+    document.querySelectorAll('#prefPills [data-pref]').forEach((b) => {
+      b.onclick = () => {
+        const p = b.dataset.pref;
+        window.verci.saveSettings({ sourcePref: p, allMedia: p === 'auto' });
+      };
+    });
+
+    const nudge = (delta) => window.verci.saveSettings({ offset: +((settings.offset || 0) + delta).toFixed(2) });
+    document.getElementById('nudgeMinus').onclick = () => nudge(-1);
+    document.getElementById('nudgePlus').onclick = () => nudge(1);
+    document.getElementById('nudgeM25').onclick = () => nudge(-0.25);
+    document.getElementById('nudgeP25').onclick = () => nudge(0.25);
+    document.getElementById('nudgeReset').onclick = () => window.verci.saveSettings({ offset: 0 });
+
+    document.getElementById('btnOverlay').onclick = () => window.verci.toggleOverlay();
+    document.getElementById('btnLock').onclick = () => window.verci.toggleLockScreen(true);
+    document.getElementById('btnRefresh').onclick = () => window.verci.refreshLyrics();
+    document.getElementById('btnLyricsFolder').onclick = () => window.verci.openLyricsFolder();
+    document.getElementById('btnPrevTrack').onclick = () => window.verci.mediaControl('prev');
+    document.getElementById('btnPlayPause').onclick = () => window.verci.mediaControl('toggle');
+    document.getElementById('btnNextTrack').onclick = () => window.verci.mediaControl('next');
+
+    document.getElementById('winQuit').onclick = () => window.verci.windowAction('quit');
+    document.getElementById('winMin').onclick = () => window.verci.windowAction('minimize');
+    document.getElementById('winMax').onclick = () => window.verci.windowAction('maximize');
+    document.getElementById('winClose').onclick = () => window.verci.windowAction('close');
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') pickStyleIdx(browseIdx - 1);
+      else if (e.key === 'ArrowRight') pickStyleIdx(browseIdx + 1);
+      else if (e.key === 'Escape') setOpenPopover(null);
+      else if (e.key === 'Enter' && !openPop) pickStyleIdx(browseIdx);
+    });
+
+    // Anti-stutter monotonic 144Hz clock (ignores small SMTC jitter so lyrics NEVER bounce backward!)
+    let smoothPos = 0;
+    let lastFrameMs = performance.now();
+    let lastClockTrack = '';
+    let lastWasPlaying = false;
+
+    function getInterpolatedTime() {
+      const nowPerf = performance.now();
+      const dt = Math.min(0.05, Math.max(0, (nowPerf - lastFrameMs) / 1000));
+      lastFrameMs = nowPerf;
+
+      const tk = `${liveState.source}|${liveState.title}`;
+      let target = liveState.position || 0;
+      if (liveState.playing && liveState.ts) {
+        target += Math.max(0, Math.min(1.5, (Date.now() - liveState.ts) / 1000));
+      }
+
+      if (tk !== lastClockTrack || liveState.playing !== lastWasPlaying) {
+        lastClockTrack = tk;
+        lastWasPlaying = !!liveState.playing;
+        smoothPos = target;
+      } else if (liveState.playing) {
+        const drift = target - smoothPos;
+        if (Math.abs(drift) > 1.35) {
+          smoothPos = target; // real manual seek or loop
+        } else {
+          // True monotonic PLL rate (0.85x - 1.15x): NEVER bounces backward, zero stutter!
+          const rate = drift > 0.25 ? 1.15 : drift < -0.25 ? 0.85 : 1.0;
+          smoothPos += dt * rate;
+        }
+      } else {
+        smoothPos = target;
+      }
+
+      return Math.max(0, smoothPos - (settings.offset || 0));
+    }
+
+    let studioPaused = false;
+
+    function frame() {
+      if (!studioPaused && !document.hidden) {
+        const styleId = (VERCI_STYLES[browseIdx] && VERCI_STYLES[browseIdx].id) || settings.style || 'native';
+        renderer.render({
+          styleId,
+          lines: lyrics.lines || [],
+          time: getInterpolatedTime(),
+          settings,
+          meta: liveState
+        });
+      }
+      requestAnimationFrame(frame);
+    }
+
+    (async function boot() {
+      const init = await window.verci.getInit();
+      settings = init.settings || {};
+      liveState = init.state || liveState;
+      lyrics = init.lyrics || lyrics;
+      displays = init.displays || [];
+      studioPaused = !!init.lockActive;
+      const idx = VERCI_STYLES.findIndex((s) => s.id === settings.style);
+      browseIdx = idx >= 0 ? idx : 0;
+      buildDisplays();
+      syncControls();
+
+      window.verci.onState((s) => { liveState = s; updateStatusUI(); });
+      window.verci.onTick((s) => {
+        const prevThumb = liveState.thumbnail;
+        liveState = s;
+        if (s.thumbnail === undefined && prevThumb) liveState.thumbnail = prevThumb;
+      });
+      window.verci.onLyrics((l) => { lyrics = l || { ok: false, lines: [] }; updateStatusUI(); });
+      window.verci.onLockState((d) => { studioPaused = !!(d && d.active); });
+      window.verci.onSettings((s) => {
+        const styleChanged = s.style !== settings.style;
+        settings = s;
+        if (styleChanged) {
+          const ni = VERCI_STYLES.findIndex((x) => x.id === settings.style);
+          if (ni >= 0) browseIdx = ni;
+        }
+        syncControls();
+      });
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

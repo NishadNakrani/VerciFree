@@ -1,0 +1,58 @@
+{
+  "name": "vercifree",
+  "productName": "VerciFree",
+  "version": "2.0.0",
+  "description": "Free word-by-word synced desktop lyrics & lock screen app for Spotify, Apple Music, and all Windows media players.",
+  "main": "src/main.js",
+  "author": "VerciFree",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64",
+    "dist:dir": "electron-builder --win dir --x64"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^35.2.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.vercifree.desktop",
+    "productName": "VerciFree",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.png",
+      "build/icon.ico",
+      "build/tray.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "src/smtc-bridge.ps1",
+        "to": "smtc-bridge.ps1"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "${productName}-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "VerciFree.exe",
+      "requestExecutionLevel": "user"
+    },
+    "asar": true,
+    "asarUnpack": [
+      "src/smtc-bridge.ps1"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Build outputs (VerciFree.exe is uploaded via GitHub Releases instead)
+dist/
+
+# Runtime / local test files
+cache/
+lyrics/
+*.log
+scratch_*.js
+smtc-test.txt
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
